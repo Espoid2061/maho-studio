@@ -1,0 +1,53 @@
+name: MAHO STUDIO Windows Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "requirements.txt"
+      - ".github/workflows/build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Install Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          architecture: "x64"
+
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+
+      - name: Check Python code
+        run: python -m compileall -q src
+
+      - name: Test application window
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python -c "import sys; sys.path.insert(0, 'src'); from main import MahoStudio; from PySide6.QtWidgets import QApplication; app=QApplication([]); window=MahoStudio(); window.show(); app.processEvents(); print('Window test passed'); window.close()"
+
+      - name: Build MAHO STUDIO EXE
+        run: |
+          python -m PyInstaller --noconfirm --clean --onefile --windowed --name "MAHO STUDIO" src/main.py
+
+      - name: Upload Windows application
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAHO-STUDIO-Windows
+          path: "dist/MAHO STUDIO.exe"
+          if-no-files-found: error
+          retention-days: 14
